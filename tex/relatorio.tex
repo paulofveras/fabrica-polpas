@@ -1,0 +1,637 @@
+\documentclass[
+    12pt,
+    oneside,
+    a4paper,
+    article,
+    sumario=tradicional,
+    brazil
+]{abntex2}
+
+% ---- Pacotes essenciais ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazil]{babel}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath, amssymb}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% ---- Citações ABNT (alfabético) ----
+\usepackage[alf]{abntex2cite}
+
+% ---- Configuração de listings (código Java) ----
+\lstdefinestyle{javacode}{
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\bfseries\color{blue!70!black},
+    commentstyle=\itshape\color{green!40!black},
+    stringstyle=\color{orange!70!black},
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    framesep=4pt,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=Java,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate=%
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+        {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+        {à}{{\`a}}1 {è}{{\`e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+        {â}{{\^a}}1 {ê}{{\^e}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1
+        {ã}{{\~a}}1 {õ}{{\~o}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1
+        {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+        {≤}{{$\leq$}}1 {≥}{{$\geq$}}1 {∈}{{$\in$}}1 {∑}{{$\sum$}}1
+        {·}{{$\cdot$}}1 {Σ}{{$\Sigma$}}1 {⇔}{{$\Leftrightarrow$}}1
+        {⇒}{{$\Rightarrow$}}1 {—}{{---}}1 {–}{{--}}1
+}
+\lstset{style=javacode}
+
+% ---- Identificação do trabalho ----
+\titulo{Plano Ótimo de Produção em uma Fábrica de Polpas de Fruta: \\
+        Aplicação de Programação Inteira Mista com ojAlgo}
+\autor{Paulo Fernando Mourão Veras Filho \\
+       Iara Martins Ferro \\
+       Fabriny Custódio}
+\local{Palmas -- TO}
+\data{Maio de 2026}
+\instituicao{Universidade Estadual do Tocantins -- UNITINS \\
+             Bacharelado em Sistemas de Informação \\
+             Disciplina: Otimização de Sistemas \\
+             Prof. Alysson}
+
+\begin{document}
+\selectlanguage{brazil}
+\frenchspacing
+
+\imprimirfolhaderosto
+
+\tableofcontents*
+\cleardoublepage
+
+% ============================================================
+\section{Identificação do grupo}
+% ============================================================
+
+\begin{itemize}
+    \item \textbf{Instituição:} Universidade Estadual do Tocantins -- UNITINS
+    \item \textbf{Curso:} Bacharelado em Sistemas de Informação
+    \item \textbf{Disciplina:} Otimização de Sistemas
+    \item \textbf{Professor:} Alysson
+    \item \textbf{Grupo:} 02
+    \item \textbf{Tema:} Fábrica de polpas de fruta do Tocantins
+    \item \textbf{Integrantes:}
+    \begin{itemize}
+        \item Paulo Fernando Mourão Veras Filho
+        \item Iara Martins Ferro
+        \item Fabriny Custódio
+    \end{itemize}
+\end{itemize}
+
+% ============================================================
+\section{Introdução}
+% ============================================================
+
+A Pesquisa Operacional consolidou-se, ao longo da segunda metade do século XX,
+como o ramo da ciência da decisão dedicado à formulação matemática e à resolução
+algorítmica de problemas reais de alocação de recursos escassos~\cite{hillier2013introducao}.
+Entre suas técnicas mais difundidas no meio empresarial, encontra-se a Programação
+Linear Inteira Mista (PLIM), particularmente adequada a situações em que decisões
+indivisíveis -- como quantos lotes de um produto fabricar -- precisam coexistir
+com regras combinatórias de portfólio.
+
+O presente trabalho aborda um caso aplicado dessa natureza. A empresa
+fictícia \textit{Sabor do Norte}, sediada no Tocantins, processa frutas
+regionais e comercializa polpas congeladas para varejo, lanchonetes e
+contratos institucionais com escolas. Sua operação é simultaneamente
+limitada pela disponibilidade semanal de fruta selecionada, pelas horas
+de batedeira industrial, pelas horas de envase e por compromissos
+comerciais previamente firmados. Diante desse conjunto de restrições,
+o problema central consiste em definir, a cada semana, \textbf{quantos
+lotes de cada sabor de polpa produzir de modo a maximizar o lucro
+operacional}.
+
+Conforme \citeonline{arenales2007pesquisa}, problemas dessa categoria são
+classicamente denominados problemas de \textit{mix de produção} e podem ser
+expressos como programas lineares inteiros sempre que as variáveis de decisão
+representarem quantidades discretas. Por essa razão, a abordagem adotada
+neste trabalho consiste em modelar o problema como um PLIM e resolvê-lo
+computacionalmente em Java, empregando a biblioteca de otimização ojAlgo.
+
+O relatório está organizado conforme a estrutura solicitada pelo professor.
+A Seção~3 apresenta a modelagem matemática completa, com definição de
+variáveis, função objetivo e restrições. A Seção~4 descreve a aplicação
+computacional desenvolvida em Java. A Seção~5 discute os resultados obtidos
+pelo \textit{solver}, com ênfase na identificação do recurso gargalo e na
+leitura gerencial da solução. A Seção~6 relata as principais dificuldades
+encontradas durante o desenvolvimento. A Seção~7 conclui o trabalho e
+indica caminhos para investigações futuras.
+
+% ============================================================
+\section{Modelagem do problema}
+% ============================================================
+
+\subsection{Conjuntos e índices}
+
+Seja $I = \{1, 2, 3, 4, 5\}$ o conjunto de sabores de polpa produzidos
+pela empresa, com a seguinte correspondência:
+$i=1$ para Acerola 1\,kg, $i=2$ para Caju 1\,kg, $i=3$ para Cupuaçu 1\,kg,
+$i=4$ para Goiaba 1\,kg e $i=5$ para Manga 1\,kg.
+
+\subsection{Parâmetros}
+
+Os coeficientes técnicos e econômicos foram extraídos do arquivo
+\texttt{dados.csv} fornecido. Como a coluna \texttt{demanda\_maxima} do
+arquivo registra o valor unitário em todas as linhas, sendo cada linha
+interpretada como ``uma unidade, lote, oportunidade ou parcela equivalente''
+da categoria, optou-se por consolidar os registros agrupando-os por produto
+e tomando a \textbf{contagem de linhas} como demanda máxima do período --
+procedimento sugerido explicitamente pelo enunciado. Os parâmetros
+resultantes encontram-se na Tabela~\ref{tab:parametros}.
+
+\begin{table}[htbp]
+\centering
+\caption{Parâmetros consolidados por sabor de polpa.}
+\label{tab:parametros}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Produto} & \textbf{Lucro} & \textbf{Fruta} & \textbf{Batedeira} & \textbf{Envase} & \textbf{Demanda} \\
+                 & \textbf{(R\$/lote)} & \textbf{(kg/lote)} & \textbf{(h/lote)} & \textbf{(h/lote)} & \textbf{máx.\ (lotes)} \\
+\midrule
+Acerola 1\,kg & 72{,}00 & 55 & 2{,}4 & 1{,}8 & 70 \\
+Caju 1\,kg    & 68{,}00 & 52 & 2{,}1 & 1{,}7 & 65 \\
+Cupuaçu 1\,kg & 75{,}00 & 60 & 2{,}6 & 1{,}9 & 60 \\
+Goiaba 1\,kg  & 66{,}00 & 50 & 2{,}0 & 1{,}6 & 80 \\
+Manga 1\,kg   & 70{,}00 & 54 & 2{,}3 & 1{,}8 & 75 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\small Fonte: elaboração própria a partir da consolidação de \texttt{dados.csv}.
+\end{table}
+
+A disponibilidade global de recursos no período (uma semana de operação) é
+de $F = 7.800$\,kg de fruta selecionada, $B = 340$\,h de batedeira
+industrial e $E = 290$\,h de linha de envase.
+
+\subsection{Variáveis de decisão}
+
+São definidas duas famílias de variáveis:
+
+\begin{align}
+    x_i &\in \mathbb{Z}_{\geq 0}, \quad \forall\, i \in I,
+    \quad \text{(número de lotes do produto } i \text{ a produzir)} \\[2pt]
+    y_i &\in \{0,1\},  \quad \forall\, i \in I,
+    \quad \text{(indicador de produto ativo no portfólio)}
+\end{align}
+
+A integralidade de $x_i$ caracteriza o problema como inteiro, dado que
+lotes não podem ser fracionados na operação física da fábrica.
+As variáveis $y_i$ são binárias auxiliares, introduzidas para
+linearizar a regra de diversidade comercial discutida adiante,
+conforme técnica clássica de modelagem com restrições do tipo
+\textit{Big-M}~\cite{wolsey1998integer}.
+
+\subsection{Função objetivo}
+
+Maximizar o lucro semanal corresponde a maximizar a soma ponderada dos
+lotes produzidos pelos respectivos lucros unitários:
+
+\begin{equation}
+    \max\, Z = 72\,x_1 + 68\,x_2 + 75\,x_3 + 66\,x_4 + 70\,x_5
+    \label{eq:objetivo}
+\end{equation}
+
+\subsection{Restrições}
+
+\paragraph{Disponibilidade de recursos produtivos.}
+O consumo total de fruta, batedeira e envase não pode exceder as
+respectivas disponibilidades semanais:
+
+\begin{align}
+    55\,x_1 + 52\,x_2 + 60\,x_3 + 50\,x_4 + 54\,x_5 &\leq 7.800 \quad \text{(fruta)} \label{eq:fruta} \\
+    2{,}4\,x_1 + 2{,}1\,x_2 + 2{,}6\,x_3 + 2{,}0\,x_4 + 2{,}3\,x_5 &\leq 340 \quad \text{(batedeira)} \label{eq:batedeira} \\
+    1{,}8\,x_1 + 1{,}7\,x_2 + 1{,}9\,x_3 + 1{,}6\,x_4 + 1{,}8\,x_5 &\leq 290 \quad \text{(envase)} \label{eq:envase}
+\end{align}
+
+\paragraph{Demanda máxima de mercado.}
+Cada sabor possui um teto de demanda $M_i$ obtido conforme descrito
+anteriormente:
+
+\begin{equation}
+    x_i \leq M_i, \quad \forall\, i \in I,
+    \quad \text{com } M = (70, 65, 60, 80, 75)
+    \label{eq:demanda}
+\end{equation}
+
+\paragraph{Contrato com a rede escolar.}
+A produção conjunta de Acerola e Goiaba deve atender, no mínimo,
+30~lotes semanais:
+
+\begin{equation}
+    x_1 + x_4 \geq 30
+    \label{eq:contrato}
+\end{equation}
+
+\paragraph{Restrição de mix de cupuaçu.}
+Por diretriz comercial, a produção de Cupuaçu não pode ultrapassar
+a soma das produções de Caju e Manga:
+
+\begin{equation}
+    x_3 \leq x_2 + x_5
+    \label{eq:mixcupuacu}
+\end{equation}
+
+\paragraph{Diversidade comercial (linearização Big-M).}
+A regra ``ao menos 4 sabores com produção positiva'' não é linear em
+$x_i$ e exige variáveis indicadoras. A linearização clássica
+constitui-se de um \textbf{par} de inequações que ligam $x_i$ a $y_i$
+nos dois sentidos:
+
+\begin{align}
+    x_i &\leq M_i \cdot y_i, \quad \forall\, i \in I \label{eq:ativacao_cima}\\
+    x_i &\geq y_i,           \quad \forall\, i \in I \label{eq:ativacao_baixo}
+\end{align}
+
+A inequação~\eqref{eq:ativacao_cima} garante que, sempre que $x_i > 0$,
+necessariamente $y_i = 1$ (caso contrário, $x_i \leq 0$). Já a
+inequação~\eqref{eq:ativacao_baixo}, válida porque $x_i$ é inteiro,
+estabelece a recíproca: se $y_i = 1$, então $x_i \geq 1$ -- isto é,
+o produto efetivamente entra na solução com pelo menos um lote.
+A constante de \textit{Big-M} foi calibrada como $M_i$ igual à própria
+demanda máxima do produto, garantindo uma formulação numericamente
+estreita e evitando relaxações lineares fracas~\cite{wolsey1998integer}.
+
+Sobre essa estrutura de ativação, a regra de diversidade se expressa
+como uma simples soma:
+
+\begin{equation}
+    \sum_{i \in I} y_i \geq 4
+    \label{eq:diversidade}
+\end{equation}
+
+\paragraph{Integralidade e não-negatividade.}
+Por fim, fecham-se os domínios das variáveis:
+
+\begin{equation}
+    x_i \in \mathbb{Z}_{\geq 0}, \quad y_i \in \{0,1\}, \quad \forall\, i \in I
+    \label{eq:dominio}
+\end{equation}
+
+O modelo completo é portanto composto pela função
+objetivo~\eqref{eq:objetivo} e pelas restrições~\eqref{eq:fruta}
+a~\eqref{eq:dominio}. Trata-se de um programa linear inteiro misto
+de pequeno porte (10~variáveis, das quais 5 inteiras e 5 binárias;
+21~restrições além dos limites de domínio).
+
+% ============================================================
+\section{Aplicação da otimização em Java}
+% ============================================================
+
+\subsection{Tecnologias adotadas}
+
+A implementação foi desenvolvida em Java~17, utilizando o sistema de
+construção Apache Maven~\cite{maven} e a biblioteca ojAlgo, na versão
+estável 56.2.1~\cite{ojalgo}, para resolução do programa inteiro misto.
+A escolha do ojAlgo se justifica por três fatores: (i)~tratar-se de uma
+biblioteca \textit{pure-Java}, dispensando dependências nativas e
+viabilizando portabilidade entre sistemas operacionais; (ii)~oferecer
+suporte direto a modelos inteiros mistos por meio da classe
+\texttt{ExpressionsBasedModel}; e (iii)~ser distribuída gratuitamente
+sob licença permissiva.
+
+\subsection{Arquitetura do código}
+
+O projeto está organizado em quatro classes do pacote
+\texttt{br.edu.unitins.otimizacao}, com responsabilidades bem
+delimitadas:
+
+\begin{itemize}
+    \item \texttt{Produto.java} -- objeto de domínio que carrega os
+    cinco coeficientes técnicos e econômicos de cada sabor (nome,
+    lucro, kg de fruta, horas de batedeira, horas de envase e
+    demanda máxima);
+    \item \texttt{LeitorCSV.java} -- responsável pela leitura e
+    consolidação do arquivo \texttt{dados.csv}, agrupando linhas
+    repetidas por nome de produto e validando a coerência dos
+    coeficientes;
+    \item \texttt{ModeloOtimizacao.java} -- traduz o modelo
+    matemático da Seção~3 em estruturas do ojAlgo;
+    \item \texttt{App.java} -- orquestra a execução (leitura,
+    modelagem, resolução e impressão da solução).
+\end{itemize}
+
+\subsection{Consolidação dos dados de entrada}
+
+Durante a leitura do \texttt{dados.csv}, foi necessária ainda uma
+pequena \textbf{normalização ortográfica}: o arquivo original
+trazia o sabor grafado como ``Cupuacu'' (sem cedilha), provavelmente
+em decorrência de questões de codificação de origem. O grupo
+padronizou o nome para ``Cupuaçu'' em UTF-8, mantendo o restante
+do conteúdo intacto. Essa decisão de qualidade de dados elimina
+ambiguidades de comparação textual no código e melhora a legibilidade
+das saídas geradas pelo programa.
+
+\subsection{Tradução modelo $\rightarrow$ código}
+
+A criação das variáveis $x_i$ ilustra como o ojAlgo aproxima a
+notação matemática da formulação computacional. O trecho a seguir
+mostra como, para cada produto consolidado a partir do CSV, é
+criada uma variável inteira não negativa com limite superior igual
+à sua demanda máxima e ponderada pelo lucro unitário (o que define
+implicitamente a função objetivo do modelo):
+
+\begin{lstlisting}[caption={Criação das variáveis de decisão $x_i$.},label={lst:vars}]
+for (int i = 0; i < n; i++) {
+    Produto p = produtos.get(i);
+    x[i] = model.addVariable("x_" + sanitizar(p.getNome()))
+            .integer(true)
+            .lower(0)
+            .upper(p.getDemandaMaxima())
+            .weight(p.getLucro());
+}
+\end{lstlisting}
+
+As restrições de recursos seguem o mesmo padrão declarativo. A
+Listagem~\ref{lst:fruta} exemplifica a restrição de fruta da
+equação~\eqref{eq:fruta}, em que cada termo $a_i\, x_i$ é
+adicionado à expressão antes de aplicar o limite superior:
+
+\begin{lstlisting}[caption={Restrição de disponibilidade de fruta.},label={lst:fruta}]
+Expression fruta = model.addExpression("fruta_kg")
+                        .upper(LIMITE_FRUTA);
+for (int i = 0; i < n; i++) {
+    fruta.set(x[i], produtos.get(i).getKgFruta());
+}
+\end{lstlisting}
+
+A linearização Big-M de dois lados (equações \eqref{eq:ativacao_cima}
+e \eqref{eq:ativacao_baixo}) é codificada por meio de dois conjuntos de
+expressões, um para cada sentido, conforme a Listagem~\ref{lst:bigm}.
+
+\begin{lstlisting}[caption={Par de restrições de ativação $x_i \leq M_i \cdot y_i$ e $x_i \geq y_i$.},label={lst:bigm}]
+// x_i <= M_i * y_i  (forca y_i = 1 quando x_i > 0)
+for (int i = 0; i < n; i++) {
+    Produto p = produtos.get(i);
+    Expression link = model.addExpression("link_" + sanitizar(p.getNome()))
+                           .upper(0.0);
+    link.set(x[i],  1.0);
+    link.set(y[i], -1.0 * p.getDemandaMaxima());
+}
+// x_i >= y_i  (forca x_i >= 1 quando y_i = 1)
+for (int i = 0; i < n; i++) {
+    Produto p = produtos.get(i);
+    Expression ativacao = model.addExpression("ativacao_" + sanitizar(p.getNome()))
+                               .upper(0.0);
+    ativacao.set(y[i],  1.0);
+    ativacao.set(x[i], -1.0);
+}
+\end{lstlisting}
+
+\subsection{Execução}
+
+A resolução é disparada por uma única chamada
+\verb|model.maximise()|, que invoca o algoritmo de
+\textit{branch-and-bound} do ojAlgo e retorna um objeto
+\texttt{Optimisation.Result} contendo o estado da solução
+(\texttt{OPTIMAL}, \texttt{INFEASIBLE} etc.) e o valor da função
+objetivo. A classe \texttt{App.java} consulta cada variável via
+\verb|x[i].getValue()|, calcula utilizações e folgas dos recursos
+e imprime no console um relatório legível, formatado em UTF-8 para
+preservar acentuação independentemente da página de código do
+terminal.
+
+% ============================================================
+\section{Análise dos resultados}
+% ============================================================
+
+A execução do programa em ambiente Windows~11 com OpenJDK~21
+e ojAlgo~56.2.1 retornou solução com status \texttt{OPTIMAL}
+em tempo desprezível ($\ll 1$\,s), conforme esperado para um
+modelo desse porte. O lucro semanal ótimo obtido foi de
+\textbf{R\$~10.252,00}.
+
+\subsection{Plano ótimo de produção}
+
+A Tabela~\ref{tab:plano} apresenta a quantidade de lotes recomendada
+para cada sabor e a contribuição correspondente ao lucro total.
+
+\begin{table}[htbp]
+\centering
+\caption{Plano ótimo de produção semanal.}
+\label{tab:plano}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Produto} & \textbf{Lotes ($x_i^*$)} & \textbf{Lucro do produto (R\$)} & \textbf{Demanda atendida} \\
+\midrule
+Acerola 1\,kg & 68 & 4.896{,}00 & 97{,}1\,\% \\
+Caju 1\,kg    &  1 &     68{,}00 &  1{,}5\,\% \\
+Cupuaçu 1\,kg &  0 &      0{,}00 &  0{,}0\,\% \\
+Goiaba 1\,kg  & 78 & 5.148{,}00 & 97{,}5\,\% \\
+Manga 1\,kg   &  2 &    140{,}00 &  2{,}7\,\% \\
+\midrule
+\textbf{Total} & \textbf{149} & \textbf{10.252{,}00} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Quatro dos cinco sabores entram na solução com produção positiva,
+satisfazendo com igualdade a restrição~\eqref{eq:diversidade} de
+diversidade comercial. O Cupuaçu permanece zerado, decisão que será
+discutida adiante.
+
+\subsection{Uso de recursos e identificação do gargalo}
+
+A Tabela~\ref{tab:recursos} sintetiza a utilização de cada recurso
+produtivo no plano ótimo. A coluna ``folga'' corresponde à diferença
+entre a disponibilidade e o consumo efetivo, e identifica de forma
+direta quais restrições estão \textit{ativas} (\textit{binding}, com
+folga nula) e quais permanecem \textit{folgadas}.
+
+\begin{table}[htbp]
+\centering
+\caption{Uso de recursos no plano ótimo e identificação de gargalos.}
+\label{tab:recursos}
+\begin{tabular}{lccccl}
+\toprule
+\textbf{Recurso} & \textbf{Uso} & \textbf{Disponível} & \textbf{Utilização} & \textbf{Folga} & \textbf{Estado} \\
+\midrule
+Fruta (kg)     & 7.800{,}0 & 7.800 & 100{,}0\,\% & 0{,}0 & \textbf{ATIVA (gargalo)} \\
+Batedeira (h)  &   325{,}9 &   340 &  95{,}9\,\% & 14{,}1 & Folgada \\
+Envase (h)     &   252{,}5 &   290 &  87{,}1\,\% & 37{,}5 & Folgada \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A leitura é direta: \textbf{o recurso restritivo da operação é a
+fruta selecionada}, totalmente consumida no plano ótimo. As
+capacidades de batedeira e envase, em contraste, apresentam folgas
+relevantes (4,1\,\% e 12,9\,\%, respectivamente). Do ponto de vista
+gerencial, esse achado implica que \emph{cada quilo adicional de
+fruta selecionada disponibilizado tem retorno financeiro direto},
+ao passo que investir em ampliação de horas de batedeira ou envase
+não geraria valor incremental no cenário modelado.
+
+Quanto às demais restrições, observa-se que:
+\begin{itemize}
+    \item o contrato com a rede escolar exigia $x_1 + x_4 \geq 30$;
+    com $x_1 = 68$ e $x_4 = 78$, o total é de 146 lotes -- folga
+    ampla (116 lotes), o que indica que esta restrição não é
+    \textit{binding};
+    \item a restrição de mix de cupuaçu, $x_3 \leq x_2 + x_5$,
+    materializa-se como $0 \leq 3$ -- também folgada;
+    \item a restrição de diversidade $\sum y_i \geq 4$ é
+    satisfeita com igualdade ($\sum y_i = 4$) e portanto está
+    \textit{ativa}; ela explica diretamente a entrada de Caju e
+    Manga na solução com produções mínimas.
+\end{itemize}
+
+\subsection{Por que o ótimo concentra produção em Acerola e Goiaba}
+
+Como a fruta é o recurso crítico, uma análise simples de eficiência
+econômica explica a estrutura da solução: a Tabela~\ref{tab:eficiencia}
+mostra o lucro gerado por quilo de fruta consumida em cada sabor.
+
+\begin{table}[htbp]
+\centering
+\caption{Lucro por kg de fruta -- indicador de eficiência no recurso gargalo.}
+\label{tab:eficiencia}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Produto} & \textbf{Lucro (R\$/lote)} & \textbf{Fruta (kg/lote)} & \textbf{R\$/kg de fruta} \\
+\midrule
+Goiaba  & 66 & 50 & \textbf{1{,}320} \\
+Acerola & 72 & 55 & 1{,}309 \\
+Caju    & 68 & 52 & 1{,}308 \\
+Manga   & 70 & 54 & 1{,}296 \\
+Cupuaçu & 75 & 60 & 1{,}250 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Goiaba e Acerola são os sabores que mais rentabilizam o recurso
+limitante e, por isso, dominam o plano até o ponto em que ainda
+restam outras restrições não saturadas. O Cupuaçu, por outro lado,
+apresenta a pior eficiência marginal por kg de fruta, o que o
+exclui completamente da solução -- mesmo sendo o produto com o
+maior lucro absoluto por lote (R\$ 75). Caju e Manga aparecem
+com produções marginais (1 e 2 lotes, respectivamente) apenas
+porque a restrição de diversidade os força a integrar o portfólio.
+
+\subsection{Custo da diversidade comercial}
+
+A inclusão da regra de diversidade não é gratuita. Caso a
+restrição~\eqref{eq:diversidade} (e sua linearização) fosse
+removida do modelo, o ótimo passaria a ser
+$x_1 = 70$, $x_4 = 79$, com lucro semanal de R\$~10.254,00 --
+solução em que apenas dois sabores são produzidos. A perda
+incorrida pela manutenção da diversidade é, portanto, de
+\textbf{apenas R\$~2,00 semanais}, um valor que se mostra
+desprezível diante do benefício comercial de preservar quatro
+sabores ativos no portfólio. Em outras palavras, a empresa
+abre mão de 0,02\,\% do lucro máximo possível em troca de um
+ganho relevante em diversificação, robustez de mercado e
+atendimento a perfis de clientela distintos.
+
+% ============================================================
+\section{Dificuldades encontradas}
+% ============================================================
+
+\paragraph{Refinamento da linearização de diversidade.}
+A maior dificuldade técnica enfrentada durante a implementação
+foi reconhecida na fase de validação dos resultados. A formulação
+inicial da restrição de diversidade utilizava apenas a inequação
+$x_i \leq M_i \cdot y_i$ associada a $\sum y_i \geq 4$.
+A execução do modelo nessa configuração retornou um plano com
+apenas dois sabores produzidos ($x_1 = 70$, $x_4 = 79$), embora
+formalmente o solver indicasse $\sum y_i = 4$. A análise da
+solução revelou que as variáveis $y_i$ estavam livres para
+assumir valor 1 mesmo quando $x_i = 0$, pois nada no modelo
+forçava o sentido inverso da implicação. Esse comportamento é
+matematicamente correto, porém viola a \emph{intenção} da regra
+imposta pelo enunciado: ``pelo menos quatro tipos de polpa devem
+aparecer na solução com produção positiva''. A solução, descrita
+na Seção~3.5, foi acrescentar o par complementar $x_i \geq y_i$,
+viável porque $x_i$ é integral. O episódio reforçou, na prática,
+a importância de validar não apenas o status \texttt{OPTIMAL}
+retornado pelo solver, mas também o significado das soluções
+em relação ao problema original.
+
+\paragraph{Consolidação do arquivo CSV.}
+A segunda dificuldade envolveu a interpretação do arquivo
+\texttt{dados.csv}. A coluna \texttt{demanda\_maxima} trazia o
+valor constante 1 em todas as linhas, situação que poderia ser
+lida de duas maneiras: como demanda máxima literal de 1 lote
+por produto (o que tornaria o problema trivial e
+desinteressante), ou como atributo de \textit{granularidade
+elementar}, em que cada linha representa uma unidade indivisível
+de demanda potencial. O próprio enunciado do estudo de caso
+sinaliza a segunda leitura, indicando que ``linhas repetidas
+representam unidades, lotes, oportunidades ou parcelas
+equivalentes''. O grupo então optou por consolidar os
+registros por nome de produto e tomar a \textbf{contagem de
+linhas} como demanda máxima, decisão que foi explicitamente
+documentada na classe \texttt{LeitorCSV.java} e refletida nos
+parâmetros da Tabela~\ref{tab:parametros}.
+
+\paragraph{Integração ojAlgo com Maven e portabilidade.}
+Do ponto de vista de engenharia de software, a integração entre
+o Java moderno, o Apache Maven e a biblioteca ojAlgo demandou
+alguns ajustes. Em particular, foi necessário verificar a
+assinatura correta de criação de variáveis na API do ojAlgo~56.x
+-- versão em que a fábrica estática \texttt{Variable.make(...)}
+foi removida em favor do método \texttt{addVariable(...)} invocado
+diretamente sobre a instância de \texttt{ExpressionsBasedModel}.
+Para garantir que o projeto fosse facilmente reproduzível por
+qualquer membro da equipe (ou pelo avaliador), foi também
+incluído o \textit{Maven Wrapper} (\texttt{mvnw}, \texttt{mvnw.cmd}
+e o diretório \texttt{.mvn/}), de modo que a compilação e a
+execução não exijam instalação prévia do Maven no sistema --
+basta possuir um JDK~17 ou superior.
+
+% ============================================================
+\section{Conclusão}
+% ============================================================
+
+O presente trabalho demonstrou, em escala didática mas com rigor
+metodológico, a capacidade da Programação Linear Inteira Mista de
+\textbf{transformar decisões empíricas em um plano semanal de
+produção tecnicamente justificado}, tal como almejado pelo
+enunciado do estudo de caso. A modelagem proposta, traduzida para
+Java por meio da biblioteca ojAlgo~\cite{ojalgo}, recomendou um
+plano de 149 lotes semanais distribuídos entre quatro sabores,
+gerando lucro de R\$~10.252,00.
+
+Para além do valor numérico ótimo, a análise dos resultados forneceu
+diagnósticos gerenciais relevantes: a fruta selecionada foi
+identificada como o recurso restritivo da operação atual; o
+indicador ``lucro por kg de fruta'' explicou de modo intuitivo a
+exclusão do Cupuaçu da solução; e o custo de manter a diversidade
+comercial mostrou-se irrisório (R\$~2,00) frente aos benefícios
+estratégicos da diversificação. Tais conclusões só foram
+possíveis porque o problema foi formalmente modelado e resolvido
+por um \textit{solver} matematicamente sólido, em vez de
+deliberado por estimativas pontuais.
+
+Diversos caminhos se abrem para extensões futuras deste trabalho.
+Uma \textbf{análise de sensibilidade formal} sobre os coeficientes
+da função objetivo e os limites das restrições permitiria
+quantificar a robustez da solução a flutuações sazonais, tais como
+variações no preço de aquisição da fruta ou alterações na
+disponibilidade contratada. Cenários de safra adversa,
+expansão da capacidade fabril por meio de turnos adicionais, ou
+incorporação de variabilidade estocástica nas demandas dos clientes
+institucionais também são candidatos naturais a investigações
+subsequentes. Cada um desses cenários pode ser explorado mantendo a
+mesma arquitetura computacional aqui desenvolvida, alterando-se
+apenas os dados de entrada e, eventualmente, acrescentando-se
+novas restrições ao modelo.
+
+% ============================================================
+\bibliography{referencias}
+% ============================================================
+
+\end{document}

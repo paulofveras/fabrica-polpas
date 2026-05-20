@@ -1,0 +1,48 @@
+# =============================================================
+# .gitignore — entrega A2 / Otimização de Sistemas (Grupo 02)
+# Mantém apenas o que o professor precisa avaliar.
+# =============================================================
+
+# ---- Java / Maven build artifacts ----
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Maven Wrapper baixa este JAR sob demanda na primeira execução,
+# por isso não precisa ir no pacote.
+.mvn/wrapper/maven-wrapper.jar
+
+# ---- IDEs ----
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# ---- Sistema operacional ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- LaTeX (build artifacts; manter apenas .tex, .bib e o PDF final) ----
+tex/*.aux
+tex/*.bbl
+tex/*.blg
+tex/*.log
+tex/*.out
+tex/*.toc
+tex/*.lof
+tex/*.lot
+tex/*.synctex.gz
+tex/*.fdb_latexmk
+tex/*.fls
+
+# ---- Documentos internos da equipe (não fazem parte da entrega) ----
+PROMPT.md
+estudo_de_caso.md
+compilar-relatorio.ps1
+
+# ---- Pacote final de entrega (gerado por git archive) ----
+*.zip
